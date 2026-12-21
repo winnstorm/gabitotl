@@ -379,7 +379,7 @@ func TestCleanupRequiresConfirmationAndRespectsRetention(t *testing.T) {
 	}
 	old := f.home + "/.gabitotl/legacy/gentle-ai"
 	cwrite(t, old+"/state.json", "{}")
-	past := time.Now().AddDate(0, 0, -60)
+	past := time.Date(2026, 8, 6, 0, 0, 0, 0, time.UTC) // 60 days before the fixture clock
 	_ = os.Chtimes(old, past, past)
 	if r := f.run("", false, "cleanup", "--days", "30"); r.code != ExitError || !strings.Contains(r.err, "Sin una terminal") {
 		t.Fatalf("deleting needs confirmation: %+v", r)

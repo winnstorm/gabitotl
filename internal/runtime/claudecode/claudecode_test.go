@@ -105,7 +105,7 @@ func TestApplyIdempotentAndRemoveRestoresUserContent(t *testing.T) {
 	plan, _ := a.Plan(env, o)
 	res, err := a.Apply(env, plan)
 	must(t, err)
-	if len(res.Applied) != 8 || len(res.Removed) != 1 { // persona, memory MCP and the three attribution keys and three hooks
+	if len(res.Applied) != 9 || len(res.Removed) != 1 { // persona, memory MCP, three attribution keys, three hooks and the compaction window
 		t.Fatalf("%+v", res)
 	}
 	got := read(t, md)
