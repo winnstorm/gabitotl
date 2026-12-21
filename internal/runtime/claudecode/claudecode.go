@@ -41,6 +41,13 @@
 //     command may print {"hookSpecificOutput":{"hookEventName":...,
 //     "additionalContext":...}}. https://code.claude.com/docs/en/hooks
 //
+//   - Compaction: settings.json "autoCompactWindow" (tokens, at least 100000,
+//     capped by Claude Code at the model's window) sets how full the context
+//     gets before the host compacts. Without it, 1M-context models compact far
+//     beyond GabitoTL's budget. CLAUDE_CODE_AUTO_COMPACT_WINDOW and
+//     --autocompact take precedence over it.
+//     https://code.claude.com/docs/en/settings-reference (fetched 2026-12).
+//
 // The adapter never rewrites a user's file: persona text is a marked section,
 // and the memory MCP entry is a managed key spliced into the JSON.
 package claudecode
@@ -50,8 +57,10 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
+	"github.com/winnstorm/gabitotl/internal/gabitotl"
 	"github.com/winnstorm/gabitotl/internal/ownership"
 	rt "github.com/winnstorm/gabitotl/internal/runtime"
 	"github.com/winnstorm/gabitotl/internal/runtime/engine"
@@ -148,6 +157,23 @@ func HookKeys(env rt.Env) []Key {
 }
 
 var hookArgs = [3]string{"context checkpoint", "context hook", "persona mode --hook"}
+
+// minCompactWindow is the smallest autoCompactWindow Claude Code accepts.
+const minCompactWindow = 100_000
+
+// compactKey is the managed setting that makes Claude Code compact at the same
+// size the context budget is measured against: the project's
+// context_limit_tokens at project scope, the default otherwise. ok is false
+// when the budget is below what the host accepts.
+func compactKey(env rt.Env, scope rt.Scope) (Key, bool) {
+	limit := gabitotl.DefaultContextLimitTokens
+	if scope == rt.ScopeProject && env.ProjectRoot != "" {
+		if wf, err := gabitotl.LoadWorkflow(gabitotl.NewLayout(env.ProjectRoot)); err == nil {
+			limit = wf.ContextLimitTokens
+		}
+	}
+	return Key{[]string{"autoCompactWindow"}, json.RawMessage(strconv.Itoa(limit))}, limit >= minCompactWindow
+}
 
 // ownHook reports whether cur is a hook entry GabitoTL wrote earlier: one
 // command that is "gabitotl <args>" or "<some path to the binary> <args>".
@@ -278,6 +304,10 @@ func (a *Adapter) Plan(env rt.Env, opts rt.Options) ([]rt.Action, error) {
 	for _, k := range HookKeys(env) {
 		plan = append(plan, engine.PlanOwnedKey(env, Name, hp, k.Path, k.Value, ownHook))
 		hookPaths = append(hookPaths, k.Path)
+	}
+	// A window the person already chose is kept, never overwritten.
+	if k, ok := compactKey(env, opts.Scope); ok {
+		plan = append(plan, engine.PlanKey(Name, hp, k.Path, k.Value, false))
 	}
 	if sp := a.settingsPath(env, opts.Scope); sp != hp { // migrate hooks an earlier version put in the shared file
 		plan = append(plan, engine.PlanRetireKeys(env, Name, sp, hookPaths)...)

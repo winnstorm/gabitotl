@@ -370,7 +370,16 @@ like the session example above: the chat mode then falls back to the agent runni
 At project scope these hooks go in the per-person `.claude/settings.local.json` (Claude Code ignores it in Git; add it
 to `.gitignore` if your setup does not), so teammates without gabitotl get no hook errors; user scope uses
 `~/.claude/settings.json`. Re-running `runtime apply` moves hooks an older version put in the shared
-`.claude/settings.json`. OpenCode keeps the prose rule
+`.claude/settings.json`.
+
+On Claude Code, `runtime apply` also sets `autoCompactWindow` next to those hooks, so the host compacts at the same
+size the budget is measured against. Without it, 1M-context models keep growing long after the 75% checkpoint. The value
+is `context_limit_tokens` at project scope and 200000 at user scope. A window you already set is kept, and
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW` or `--autocompact` still override it. To use the whole window of a large model, set
+`autoCompactWindow` yourself and raise `context_limit_tokens` to match. Claude Code accepts no window under 100000, so
+none is written for a smaller budget.
+
+OpenCode keeps the prose rule
 (`gabitotl context check` shows where you stand); Kiro is covered below. Limits: `context_limit_tokens`, `context_threshold` in workflow.md.
 
 To save tokens you can ask for shorter replies: `gabitotl persona mode lite` or `full` (back with `normal`,

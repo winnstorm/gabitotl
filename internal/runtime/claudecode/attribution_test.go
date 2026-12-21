@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/winnstorm/gabitotl/internal/gabitotl"
 	rt "github.com/winnstorm/gabitotl/internal/runtime"
 	"github.com/winnstorm/gabitotl/internal/runtime/engine"
 )
@@ -270,6 +271,68 @@ func TestHookCommandsUseAbsolutePathAndFollowMoves(t *testing.T) {
 	for _, ac := range plan {
 		if ac.Path == a.hooksPath(env2, rt.ScopeGlobal) && ac.Target == "key hooks.SessionStart" && ac.Kind == rt.Modify {
 			t.Fatalf("user hook must be kept: %v", ac)
+		}
+	}
+}
+
+func TestCompactWindowMatchesTheContextBudget(t *testing.T) {
+	env, home := fixture(t, true)
+	settings := filepath.Join(home, ".claude", "settings.json")
+	must(t, os.WriteFile(settings, []byte(userSettings), 0o644))
+	a := New()
+	plan, err := a.Plan(env, opts)
+	must(t, err)
+	_, err = a.Apply(env, plan)
+	must(t, err)
+	if got := read(t, settings); !strings.Contains(got, `"autoCompactWindow": 200000`) {
+		t.Fatalf("compaction window expected:\n%s", got)
+	}
+	_, err = a.RemoveGabitoConfig(env)
+	must(t, err)
+	if got := read(t, settings); strings.Contains(got, "autoCompactWindow") {
+		t.Fatalf("uninstall must remove the window:\n%s", got)
+	}
+}
+
+func TestCompactWindowKeepsAUsersOwnValue(t *testing.T) {
+	env, home := fixture(t, true)
+	settings := filepath.Join(home, ".claude", "settings.json")
+	must(t, os.WriteFile(settings, []byte(`{"autoCompactWindow": 500000}`), 0o644))
+	a := New()
+	plan, err := a.Plan(env, opts)
+	must(t, err)
+	_, err = a.Apply(env, plan)
+	must(t, err)
+	if got := read(t, settings); !strings.Contains(got, `"autoCompactWindow": 500000`) {
+		t.Fatalf("a user's own window must be kept:\n%s", got)
+	}
+}
+
+func TestCompactWindowFollowsTheProjectBudget(t *testing.T) {
+	env, _ := fixture(t, true)
+	env.ProjectRoot = t.TempDir()
+	layout := gabitotl.NewLayout(env.ProjectRoot)
+	a := New()
+	for _, tc := range []struct {
+		limit int
+		want  string
+	}{{400_000, "400000"}, {50_000, ""}} {
+		wf := gabitotl.DefaultWorkflow()
+		wf.ContextLimitTokens = tc.limit
+		must(t, os.MkdirAll(filepath.Dir(layout.Workflow()), 0o755))
+		must(t, gabitotl.SaveWorkflow(layout, wf))
+		o := opts
+		o.Scope = rt.ScopeProject
+		plan, err := a.Plan(env, o)
+		must(t, err)
+		got := ""
+		for _, ac := range plan {
+			if ac.Target == "key autoCompactWindow" {
+				got = string(ac.Edit.Value)
+			}
+		}
+		if got != tc.want {
+			t.Errorf("limit %d: window = %q, want %q", tc.limit, got, tc.want)
 		}
 	}
 }
