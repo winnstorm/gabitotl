@@ -1,5 +1,8 @@
 BIN := bin/gabitotl
 
+# Published x64 binaries must run on every x64 CPU; some Go distributions default to v3.
+export GOAMD64 := v1
+
 .PHONY: build test e2e vet fmt fmt-check check clean manager-windows manager-icon
 
 build:
