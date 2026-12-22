@@ -85,10 +85,12 @@ const (
 	NoteNoMigrator      = "no-memory-migrator"
 	NoteGentleNotFound  = "gentle-ai-not-found"
 	NotePersonaConflict = "persona-conflict"
-	NoteGentleUnmatched = "gentle-ai-agents-unmatched"
-	NoteGentleManual    = "gentle-ai-manual-uninstall"
-	NoteMemoryUnhealthy = "memory-unhealthy"
-	NoteEngramNoBackup  = "engram-not-exportable"
+	// NoteCodeGraphDownload is added by the caller that will run EnsureCodeGraph.
+	NoteCodeGraphDownload = "codegraph-download"
+	NoteGentleUnmatched   = "gentle-ai-agents-unmatched"
+	NoteGentleManual      = "gentle-ai-manual-uninstall"
+	NoteMemoryUnhealthy   = "memory-unhealthy"
+	NoteEngramNoBackup    = "engram-not-exportable"
 	// Gentle AI's files in Kiro: present and kept, or asked for but not found.
 	NoteGentleKiroPresent = "gentle-kiro-present"
 	NoteGentleKiroNone    = "gentle-kiro-none"
@@ -435,7 +437,7 @@ func GentleUninstallArgs(g GentleAI, selected []string) (args []string, manual b
 // wording for; a test in package ui keeps the messages file complete.
 var (
 	WhyCodes     = []string{WhyExists, WhySnapshot, WhyEngramAdopted, WhyEngramProject, WhyGentleBackups, WhyUserAssets, WhyUninstallAll, WhyImportDone, WhyGentleKiroSteering, WhyGentleKiroSkills, WhyGentleKiroAgents, WhyGentleKiroShared}
-	NoteCodes    = []string{NoteNoContainerEngine, NoteServerConflict, NoteTeamUnconfigured, NoteImportUnavailable, NoteImportNeedsHost, NoteTeamNotReady, NoteNoRuntimes, NoteRuntimeMissing, NoteEngramMissing, NoteNoMigrator, NoteGentleNotFound, NotePersonaConflict, NoteGentleUnmatched, NoteGentleManual, NoteMemoryUnhealthy, NoteEngramNoBackup, NoteGentleKiroPresent, NoteGentleKiroNone, NoteTeamURLMissing, NoteTeamTokenMissing, NoticeImportSkippedHost, NoticeImportSkippedClient, NoticeImportSkippedNoToken}
+	NoteCodes    = []string{NoteCodeGraphDownload, NoteNoContainerEngine, NoteServerConflict, NoteTeamUnconfigured, NoteImportUnavailable, NoteImportNeedsHost, NoteTeamNotReady, NoteNoRuntimes, NoteRuntimeMissing, NoteEngramMissing, NoteNoMigrator, NoteGentleNotFound, NotePersonaConflict, NoteGentleUnmatched, NoteGentleManual, NoteMemoryUnhealthy, NoteEngramNoBackup, NoteGentleKiroPresent, NoteGentleKiroNone, NoteTeamURLMissing, NoteTeamTokenMissing, NoticeImportSkippedHost, NoticeImportSkippedClient, NoticeImportSkippedNoToken}
 	WarningCodes = []string{WarnDataDirOverride, WarnCloudSync, WarnProjectConfig, WarnProjectIdentity}
 )
 

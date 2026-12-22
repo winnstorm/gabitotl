@@ -8,6 +8,7 @@ package tui
 import (
 	"context"
 
+	"github.com/winnstorm/gabitotl/internal/codegraph"
 	"github.com/winnstorm/gabitotl/internal/installer"
 )
 
@@ -31,7 +32,12 @@ func (b envBackend) Detect(ctx context.Context) installer.Inventory {
 }
 
 func (b envBackend) BuildPlan(ctx context.Context, inv installer.Inventory, o installer.Options) (installer.Plan, error) {
-	return installer.BuildPlan(ctx, b.env, inv, o)
+	pl, err := installer.BuildPlan(ctx, b.env, inv, o)
+	// A download is never a surprise. Nothing is downloaded without an apply.
+	if err == nil && pl.Mutates() && installer.CodeGraphNeeded(ctx, b.env) {
+		pl.Notes = append(pl.Notes, installer.Note{Code: installer.NoteCodeGraphDownload, Detail: codegraph.Version})
+	}
+	return pl, err
 }
 
 func (b envBackend) Run(ctx context.Context, inv installer.Inventory, pl installer.Plan, obs installer.Observer, h installer.Hooks) (installer.Result, error) {

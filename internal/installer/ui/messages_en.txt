@@ -45,6 +45,7 @@ note.gentle-ai-agents-unmatched = None of the chosen runtimes matches a Gentle-A
 note.memory-unhealthy = Engram reports errors. I touch nothing until `engram doctor` comes back clean.
 note.gentle-kiro-present = I found {detail} Gentle AI file(s) in Kiro and left them as they are: Kiro will keep two always-on instruction sets. To move them to a backup (you get them back as they were with `gabitotl restore`; Gentle AI itself is not touched) run gabitotl install --retire-gentle-kiro.
 note.gentle-kiro-none = I found no Gentle AI files in Kiro to retire, so there is nothing to move.
+note.codegraph-download = I will also download the code index CodeGraph {detail} (about 60 MB). To skip it, run gabitotl install --no-codegraph.
 note.engram-not-exportable = I found Engram data but not the binary: I cannot make the safety export.
 
 # --- Engram topology warnings (spec 55) ------------------------------------
