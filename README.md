@@ -52,8 +52,8 @@ parts that chats and models do not keep.
     <td valign="top">👥 <b>Team coordination</b><br><code>who</code>, one worktree per task and advisory <code>OJO</code> overlap warnings. Nothing ever blocks anyone.</td>
   </tr>
   <tr>
-    <td valign="top">🧩 <b>Eight skills</b><br>Orchestrator, collector, writer, verifier, memory, team, delivery and terminal. Loaded only when needed.</td>
-    <td valign="top">🔎 <b>Optional code index</b><br>Detects CodeGraph or code-review-graph and tells the agent to use it first. Never required.</td>
+    <td valign="top">🧩 <b>Nine skills</b><br>Orchestrator, large projects, collector, writer, verifier, memory, team, delivery and terminal. Loaded only when needed.</td>
+    <td valign="top">🔎 <b>Code index included</b><br>Installs CodeGraph (pinned and verified) so the agent asks an index before reading files. Decline with <code>--no-codegraph</code>.</td>
     <td valign="top">🔄 <b>Gentle-AI migration</b><br>Soft landing: snapshot, import, verify, then retire the old setup into a restorable backup.</td>
   </tr>
   <tr>
@@ -226,7 +226,7 @@ Overlaps raise an advisory `OJO`; nothing blocks anyone. More: [Who is here](doc
 
 ## 🧩 Skills
 
-Eight skills are installed next to the persona: `gabito-orquestador`, `gabito-recolector`, `gabito-escritor`,
+Nine skills are installed next to the persona: `gabito-orquestador`, `gabito-proyecto`, `gabito-recolector`, `gabito-escritor`,
 `gabito-verificador`, `gabito-memoria`, `gabito-equipo`, `gabito-entrega` and `gabito-terminal`. The persona has
 one rule, "load the matching skill", so the base prompt stays small. More: [Skills](docs/GUIDE.md#skills),
 [at a glance](docs/GUIDE.md#the-skills-at-a-glance).
@@ -272,7 +272,7 @@ More: [GabitoDesign](docs/GUIDE.md#gabitodesign-optional).
 
 ## 🔎 Code index and 🔄 migration
 
-`gabitotl index status` shows an optional code index (CodeGraph first); it never installs one. Coming from
+`gabitotl index status` shows the code index; `gabitotl index install --yes` adds CodeGraph if you declined it. `gabitotl update` installs a newer release; Gabito mentions each one once. For a project with several stages, `gabitotl roadmap init` turns on the large-project mode: a board the agent works through, and every new session starts where the last one ended. Coming from
 Gentle-AI? `gabitotl migrate gentle-ai` snapshots, imports, verifies and only then retires the old setup. More:
 [Code index](docs/GUIDE.md#code-index-optional), [Migrating](docs/GUIDE.md#migrating-from-gentle-ai).
 

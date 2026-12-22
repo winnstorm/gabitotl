@@ -95,44 +95,17 @@ func extractZip(r io.ReaderAt, size int64, dst string) error {
 		return err
 	}
 	var total int64
-	top := ""
-	seen := map[string]bool{}
+	names := newEntryNames(dst)
 	for _, f := range zr.File {
-		name := strings.ReplaceAll(f.Name, "\\", "/")
-		if strings.HasPrefix(name, "/") || strings.Contains(name, ":") {
-			return fmt.Errorf("codegraph: unsafe path in archive: %q", f.Name)
-		}
-		parts := strings.Split(path.Clean(name), "/")
-		for _, p := range parts {
-			if p == ".." {
-				return fmt.Errorf("codegraph: unsafe path in archive: %q", f.Name)
-			}
-		}
 		if f.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("codegraph: symlink in archive refused: %q", f.Name)
 		}
-		if top == "" {
-			top = parts[0]
-		} else if parts[0] != top {
-			return fmt.Errorf("codegraph: archive has more than one top-level entry (%q, %q)", top, parts[0])
+		target, err := names.target(f.Name)
+		if err != nil {
+			return err
 		}
-		rel := strings.Join(parts[1:], "/")
-		if rel == "" || rel == "." {
+		if target == "" {
 			continue
-		}
-		for _, seg := range parts[1:] {
-			if badSegment(seg) {
-				return fmt.Errorf("codegraph: unsafe name in archive: %q", f.Name)
-			}
-		}
-		if key := strings.ToLower(rel); seen[key] {
-			return fmt.Errorf("codegraph: duplicate entry (case-insensitive) in archive: %q", f.Name)
-		} else {
-			seen[key] = true
-		}
-		target := filepath.Join(dst, filepath.FromSlash(rel))
-		if r, err := filepath.Rel(dst, target); err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
-			return fmt.Errorf("codegraph: unsafe path in archive: %q", f.Name)
 		}
 		if f.FileInfo().IsDir() {
 			if err := os.MkdirAll(target, 0o755); err != nil {
@@ -152,6 +125,53 @@ func extractZip(r io.ReaderAt, size int64, dst string) error {
 		}
 	}
 	return nil
+}
+
+// entryNames validates archive entry names and maps them into dst.
+type entryNames struct {
+	dst, top string
+	seen     map[string]bool
+}
+
+func newEntryNames(dst string) *entryNames { return &entryNames{dst: dst, seen: map[string]bool{}} }
+
+// target returns where the entry goes, without the single top-level directory
+// of the archive; "" for that directory itself.
+func (e *entryNames) target(raw string) (string, error) {
+	name := strings.ReplaceAll(raw, "\\", "/")
+	if strings.HasPrefix(name, "/") || strings.Contains(name, ":") {
+		return "", fmt.Errorf("codegraph: unsafe path in archive: %q", raw)
+	}
+	parts := strings.Split(path.Clean(name), "/")
+	for _, p := range parts {
+		if p == ".." {
+			return "", fmt.Errorf("codegraph: unsafe path in archive: %q", raw)
+		}
+	}
+	if e.top == "" {
+		e.top = parts[0]
+	} else if parts[0] != e.top {
+		return "", fmt.Errorf("codegraph: archive has more than one top-level entry (%q, %q)", e.top, parts[0])
+	}
+	rel := strings.Join(parts[1:], "/")
+	if rel == "" || rel == "." {
+		return "", nil
+	}
+	for _, seg := range parts[1:] {
+		if badSegment(seg) {
+			return "", fmt.Errorf("codegraph: unsafe name in archive: %q", raw)
+		}
+	}
+	key := strings.ToLower(rel)
+	if e.seen[key] {
+		return "", fmt.Errorf("codegraph: duplicate entry (case-insensitive) in archive: %q", raw)
+	}
+	e.seen[key] = true
+	target := filepath.Join(e.dst, filepath.FromSlash(rel))
+	if r, err := filepath.Rel(e.dst, target); err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("codegraph: unsafe path in archive: %q", raw)
+	}
+	return target, nil
 }
 
 // badSegment refuses names Windows treats specially: reserved device names
@@ -181,16 +201,23 @@ func writeEntry(f *zip.File, target string) error {
 		return err
 	}
 	defer rc.Close()
-	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
+	if err := writeFile(rc, int64(f.UncompressedSize64), target, 0o755); err != nil {
+		return fmt.Errorf("codegraph: %q: %w", f.Name, err)
+	}
+	return nil
+}
+
+func writeFile(src io.Reader, size int64, target string, mode os.FileMode) error {
+	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(out, io.LimitReader(rc, int64(f.UncompressedSize64)+1))
+	n, err := io.Copy(out, io.LimitReader(src, size+1))
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
-	if err == nil && n != int64(f.UncompressedSize64) {
-		err = fmt.Errorf("codegraph: %q does not match its declared size", f.Name)
+	if err == nil && n != size {
+		err = errors.New("does not match its declared size")
 	}
 	return err
 }

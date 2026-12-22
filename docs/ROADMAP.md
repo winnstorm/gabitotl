@@ -34,9 +34,7 @@ Sources: `GABITOTL_SPEC_V1.md` section 31 ("Después") and
 - TUI for `migrate`, `restore`, `uninstall` and `cleanup` (V1 ships the TUI for `gabitotl` and
   `gabitotl install`; those commands keep the plain prompts), and a dry-run entry inside the TUI.
 
-- `gabitotl update` / `gabitotl upgrade`: backup, update the binary, migration
-  schema, dry reconciliation, apply and verify, touching only the runtimes
-  registered in `~/.gabitotl/state.json` (installer spec section 45).
+- Done: `gabitotl update` and the notice of a new release (D66). Open: signed releases.
 - Package-manager installers: Homebrew tap, winget, scoop/choco, apt/dnf/pacman
   packages (section 44), and bootstrap scripts (`curl | sh`, `irm | iex`) that
   detect the platform, download a release, verify its checksum, install only the

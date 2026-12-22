@@ -72,13 +72,14 @@ func commands() map[string]Command {
 		{"cleanup", "Offer to delete expired legacy snapshots (30 days)", runCleanup},
 		{"init", "Create .gabitotl/ in a project", runInit},
 		{"memory", "Memory tools (doctor, search, server, serve, token, mcp, migrate)", runMemory},
-		{"index", "Optional code index (status, setup): CodeGraph first, code-review-graph second", runIndex},
+		{"index", "Code index (status, setup, install): CodeGraph first, code-review-graph second", runIndex},
 		{"scan", "Scan the project and print its map", runScan},
 		{"vcs", "Git delivery: status, branch, setup (the delivery questions, asked once), login", runVCS},
 		{"guard", "Authorship guard: no AI branding (scan, fix, install-hooks, uninstall-hooks, status)", runGuard},
 		{"backup", "Local file backups (create, list, restore, prune)", runBackup},
 		{"worktree", "Git worktrees for teams (add, list, remove)", runWorktree},
 		{"work", "Active work and overlap checks (start, update, status, overlap)", runWork},
+		{"roadmap", "Large-project board: stages, tasks, questions, ideas (init, status, next, stage, add, start, note, done, block, ask, idea, answer, pause, resume)", runRoadmap},
 		{"who", "Who is active on this project: sessions, worktrees, pushed work (--json)", runWho},
 		{"session", "Register agent presence (start, touch, end); advisory", runSession},
 		{"runtime", "Runtimes and models (list, detect, plan, apply, verify, remove, set)", runRuntime},
@@ -88,6 +89,7 @@ func commands() map[string]Command {
 		{"context", "Context budget (add, report, check, checkpoint; hook is for the host)", runContext},
 		{"stats", "Context use, token savings and always-on cost (stats [--json] [--since 7d])", runStats},
 		{"run", "Run a noisy command, print only a digest (run -- <cmd>); full log in .gabitotl/tmp", runRun},
+		{"update", "Look for a new GabitoTL and install it (--yes); --notices on|off", runUpdate},
 		{"version", "Print the version", runVersion},
 	}
 	m := make(map[string]Command, len(list)+1)

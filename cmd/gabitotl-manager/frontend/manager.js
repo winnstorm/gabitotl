@@ -105,6 +105,7 @@ async function loadScreen() {
       S.m.projects = keep(seq, await soft(function () { return api().Projects(); }, []), S.m.projects);
       S.m.systems = keep(seq, await soft(function () { return api().OtherSystems(); }, []), S.m.systems);
       await loadCredsQuiet();
+      S.m.update = keep(seq, await soft(function () { return api().Update(); }, ''), S.m.update);
     } else if (sc === 'delivery') {
       S.m.gd = keep(seq, await api().GlobalDelivery(), S.m.gd);
       seedGlobalDelivery(S.m.gd);
@@ -618,12 +619,21 @@ function deliverySummary() {
   return (key ? t(key) : g.automation) + (g.draft ? ' · ' + t('gui.delivery.draft') : '');
 }
 
+function updateNote() {
+  if (!S.m.update) return '';
+  return '<div class="note" role="status">' + UI.icon('info') + '<span>' + esc(t('gui.ov.update', { version: S.m.update })) + '</span><span class="sp"></span>' +
+    '<button type="button" class="btn xs" data-act="openupdate" data-k="ov-update">' + esc(t('gui.ov.update.open')) + '</button></div>';
+}
+
+actions.openupdate = function () { api().OpenUpdate(); };
+
 function screenOverview() {
   var ints = S.m.integrations || [];
   var managed = ints.filter(function (i) { return i.managed; }).length;
   var stored = (S.cred.list || []).filter(function (x) { return x.stored; }).length;
   var recent = (S.m.projects || []).slice(0, 5);
   var out = head('overview') + busyLine() +
+    updateNote() +
     stats(S.m.doctor, true) +
     '<dl class="sum"><dt>' + esc(t('gui.ov.version')) + '</dt><dd>' + esc(S.info.version) + '</dd>' +
     '<dt>' + esc(t('gui.mgr.nav.integrations')) + '</dt><dd>' + esc(t('gui.ov.connected', { n: managed, total: ints.length })) + '</dd>' +

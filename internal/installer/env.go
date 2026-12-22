@@ -30,6 +30,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/winnstorm/gabitotl/internal/codegraph"
 	"github.com/winnstorm/gabitotl/internal/engraminstall"
 	"github.com/winnstorm/gabitotl/internal/procattr"
 
@@ -76,6 +77,9 @@ type Env struct {
 	// Engram installs Engram when the chosen memory needs it and it is missing
 	// (see EnsureEngram). Nil means the caller does not install it.
 	EngramSetup *engraminstall.Installer
+	// CodeGraphSetup installs CodeGraph when it is missing (see EnsureCodeGraph).
+	// Nil means the caller does not install it.
+	CodeGraphSetup *codegraph.Installer
 	// OpenMemory builds the memory provider used to save imported knowledge.
 	// Nil means imports are only recorded in imports.md.
 	OpenMemory func(cfg gabitotl.MemoryConfig) (memory.Provider, error)

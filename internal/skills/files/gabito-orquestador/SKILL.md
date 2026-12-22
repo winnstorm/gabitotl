@@ -63,9 +63,8 @@ Give the helper a self-contained brief. It has no memory of this chat.
 
 Work is substantial when it has two or more meaningful steps, or progress worth recovering after an interruption.
 
-- Keep a short task list in the project's feature document (for example `odd/tasks/<feature>.md` when the
-  project uses one) or in memory under a stable topic key. Record per task: route (inline or delegated),
-  why, the commit hash and the checks observed.
+- In large-project mode the board is the task list: follow `gabito-proyecto`. Otherwise keep a short one in memory
+  under a stable topic key, with the route, the commit hash and the checks observed. Never keep two lists.
 - Check a task off only after its outcome and checks were observed.
 - Each task ends with one work-unit commit on a feature branch, with tests and docs alongside the behavior.
   Hand the commit to `gabito-entrega`; never commit on the base branch.

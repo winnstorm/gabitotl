@@ -1,19 +1,22 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"os/exec"
 	"strings"
 
+	"github.com/winnstorm/gabitotl/internal/codegraph"
 	"github.com/winnstorm/gabitotl/internal/codeindex"
+	"github.com/winnstorm/gabitotl/internal/installer/ui"
 	"github.com/winnstorm/gabitotl/internal/procattr"
 )
 
 func runIndex(env Env, args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(env.Stderr, "Usage: gabitotl index <status|setup> [flags]")
+		fmt.Fprintln(env.Stderr, "Usage: gabitotl index <status|setup|install> [flags]")
 		return ExitUsage
 	}
 	switch args[0] {
@@ -21,8 +24,10 @@ func runIndex(env Env, args []string) int {
 		return runIndexStatus(env, args[1:])
 	case "setup":
 		return runIndexSetup(env, args[1:])
+	case "install":
+		return runIndexInstall(env, args[1:])
 	}
-	fmt.Fprintf(env.Stderr, "gabitotl index: unknown subcommand %q (want status or setup)\n", args[0])
+	fmt.Fprintf(env.Stderr, "gabitotl index: unknown subcommand %q (want status, setup or install)\n", args[0])
 	return ExitUsage
 }
 
@@ -96,6 +101,38 @@ func runIndexSetup(env Env, args []string) int {
 		fmt.Fprintf(env.Stderr, "gabitotl index setup: %s failed: %v\n", argv[0], err)
 		return ExitError
 	}
+	return ExitOK
+}
+
+// runIndexInstall installs the pinned CodeGraph for this person.
+func runIndexInstall(env Env, args []string) int {
+	fs := flag.NewFlagSet("index install", flag.ContinueOnError)
+	fs.SetOutput(env.Stderr)
+	yes := fs.Bool("yes", false, "download and install; without it only say what would be done")
+	if err := fs.Parse(args); err != nil {
+		return flagExit(err)
+	}
+	ctx, in := context.Background(), codegraphSetupFn()
+	pl := in.Plan(ctx)
+	switch {
+	case pl.Action == codegraph.ActionUnsupported:
+		fmt.Fprintf(env.Stderr, "gabitotl index install: %v\n", codegraph.ErrUnsupported)
+		return ExitError
+	case len(pl.Steps) == 0:
+		fmt.Fprintf(env.Stdout, "CodeGraph %s is already installed\n", pl.Installed)
+		return ExitOK
+	case !*yes:
+		fmt.Fprintf(env.Stdout, "would install CodeGraph %s in %s (about 60 MB to download)\nrun again with --yes to do it\n", pl.Pinned, in.Root)
+		return ExitOK
+	}
+	m := ui.Default()
+	res, err := in.Install(ctx, codeGraphStep(env, m))
+	if err != nil {
+		fmt.Fprintf(env.Stderr, "gabitotl index install: %v\n", err)
+		return ExitError
+	}
+	codeGraphDone(ctx, env, m, in, res)
+	fmt.Fprintln(env.Stdout, "next: `gabitotl runtime apply` registers it in your agents; `gabitotl index setup --yes` indexes this project")
 	return ExitOK
 }
 
