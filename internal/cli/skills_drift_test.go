@@ -18,6 +18,7 @@ var cmdRe = regexp.MustCompile("gabitotl ([a-z][a-z-]*)(?: ([a-z][a-z-]*))?")
 var subcommandGroups = map[string][]string{
 	"vcs":      {"status", "branch", "setup", "login", "commit", "push", "pr", "merge", "ship"},
 	"work":     {"start", "update", "status", "overlap"},
+	"roadmap":  {"init", "status", "next", "stage", "add", "start", "note", "done", "block", "ask", "idea", "answer", "pause", "resume"},
 	"session":  {"start", "touch", "end"},
 	"worktree": {"add", "list", "remove"},
 	"backup":   {"create", "list", "restore", "prune"},

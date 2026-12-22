@@ -159,7 +159,7 @@ func kTokens(n int) string {
 
 func runContextCheckpoint(env Env, args []string) int {
 	fs, root, _ := ctxFlags("checkpoint", env)
-	progress := fs.String("progress", "Automatic checkpoint (context budget)", "what is done so far")
+	progress := fs.String("progress", "", "what is done so far (default: read from the roadmap and Git)")
 	next := fs.String("next", "", "what comes next")
 	task := fs.String("task", "", "current task")
 	if err := fs.Parse(args); err != nil {
@@ -169,17 +169,22 @@ func runContextCheckpoint(env Env, args []string) int {
 	if err != nil {
 		return ctxFail(env, "checkpoint", err)
 	}
+	st := budget.State{Actor: activeID(rootDir), Task: *task, Branch: gitBranch(rootDir), Progress: *progress, NextStep: *next}
+	if *next != "" { // the next session resumes from here even without a memory provider
+		if err := saveResume(rootDir, Resume{Progress: *progress, Next: *next, Branch: st.Branch, At: nowFn().UTC()}); err != nil {
+			fmt.Fprintf(env.Stdout, "context: resume note not saved (%v)\n", err)
+		}
+	}
+	fillState(rootDir, &st)
 	p, cfg, err := openMemory(env, rootDir)
 	if err != nil {
 		fmt.Fprintf(env.Stdout, "context: checkpoint skipped (no memory provider: %v)\n", err)
 		return ExitOK
 	}
+	st.Project = cfg.ProjectKey
 	ctx, cancel := context.WithTimeout(context.Background(), memoryTimeout)
 	defer cancel()
-	res, err := m.Checkpoint(ctx, memory.NewRecorder(p, wf), budget.State{
-		Project: cfg.ProjectKey, Actor: activeID(rootDir), Task: *task, Branch: gitBranch(rootDir),
-		Progress: *progress, NextStep: *next,
-	})
+	res, err := m.Checkpoint(ctx, memory.NewRecorder(p, wf), st)
 	switch {
 	case err != nil:
 		fmt.Fprintf(env.Stdout, "context: checkpoint not saved (%v)\n", err)

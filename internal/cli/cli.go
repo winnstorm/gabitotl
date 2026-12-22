@@ -79,6 +79,7 @@ func commands() map[string]Command {
 		{"backup", "Local file backups (create, list, restore, prune)", runBackup},
 		{"worktree", "Git worktrees for teams (add, list, remove)", runWorktree},
 		{"work", "Active work and overlap checks (start, update, status, overlap)", runWork},
+		{"roadmap", "Large-project board: stages, tasks, questions, ideas (init, status, next, stage, add, start, note, done, block, ask, idea, answer, pause, resume)", runRoadmap},
 		{"who", "Who is active on this project: sessions, worktrees, pushed work (--json)", runWho},
 		{"session", "Register agent presence (start, touch, end); advisory", runSession},
 		{"runtime", "Runtimes and models (list, detect, plan, apply, verify, remove, set)", runRuntime},

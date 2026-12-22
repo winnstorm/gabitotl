@@ -96,6 +96,7 @@ func runPersonaMode(env Env, args []string) int {
 	if want == "" {
 		m := gabitotl.LoadPersonaMode(gabitotl.NewLayout(root), user, home)
 		fmt.Fprintf(env.Stdout, "mode: %s\n%s", m, persona.RulesFor(m, gabitotl.ActivePersonaLang(home)))
+		fmt.Fprint(env.Stdout, resumeBrief(root)) // runtimes without a session hook read the state here
 		return ExitOK
 	}
 	path, err := gabitotl.SavePersonaMode(root, user, home, want)
@@ -108,7 +109,8 @@ func runPersonaMode(env Env, args []string) int {
 }
 
 // runPersonaModeHook backs the Claude Code SessionStart hook: it injects the
-// active mode so the agent needs no tool call. Like every hook it exits 0.
+// active mode, and where the project was left, so the agent needs no tool call.
+// Like every hook it exits 0.
 func runPersonaModeHook(env Env, rootFlag, format string) int {
 	root, err := resolveRoot(env, rootFlag)
 	if err != nil {
@@ -116,6 +118,6 @@ func runPersonaModeHook(env Env, rootFlag, format string) int {
 	}
 	home, _ := os.UserHomeDir()
 	m := gabitotl.LoadPersonaMode(gabitotl.NewLayout(root), gabitotl.ActiveUserID(), home)
-	emitHook(env, format, "SessionStart", persona.HookContextFor(m, gabitotl.ActivePersonaLang(home)))
+	emitHook(env, format, "SessionStart", persona.HookContextFor(m, gabitotl.ActivePersonaLang(home))+resumeBrief(root))
 	return ExitOK
 }

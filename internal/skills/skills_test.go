@@ -253,8 +253,8 @@ func TestEmbeddedSkillInventoryIsPinned(t *testing.T) {
 	if _, err := load(); err != nil {
 		t.Fatalf("embedded skills must load: %v", err)
 	}
-	if n := len(Required()); n != 8 {
-		t.Fatalf("required skills = %d, want 8", n)
+	if n := len(Required()); n != 9 {
+		t.Fatalf("required skills = %d, want 9", n)
 	}
 	for _, s := range All() {
 		if s.Name != "gabito-design" {

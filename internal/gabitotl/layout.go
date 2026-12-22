@@ -30,6 +30,10 @@ func (l Layout) VCS() string      { return l.join("vcs.md") }
 func (l Layout) Workflow() string { return l.join("workflow.md") }
 func (l Layout) Imports() string  { return l.join("imports.md") }
 
+// Roadmap is the board of a large project. It exists only when the project
+// opted in (`gabitotl roadmap init`).
+func (l Layout) Roadmap() string { return l.join("roadmap.md") }
+
 // Users is the directory of known developers (committed).
 func (l Layout) Users() string { return l.join("users") }
 
@@ -101,6 +105,9 @@ func (l Layout) LocalScanCache(user string) (string, error) {
 
 // LocalSession is the per-person session state.
 func (l Layout) LocalSession(user string) (string, error) { return l.localFile(user, "session.md") }
+
+// LocalResume keeps where the person left the work, for the next session.
+func (l Layout) LocalResume(user string) (string, error) { return l.localFile(user, "resume.md") }
 
 // LegacyLocalRuntime is the pre-per-person override (local/runtime.md). It is
 // only read, as a fallback; it is never migrated or deleted.
