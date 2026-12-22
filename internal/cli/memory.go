@@ -175,12 +175,12 @@ func runMemoryContext(env Env, args []string) int {
 	root := fs.String("root", "", "project root (default: Git top-level of the current directory)")
 	task := fs.String("task", "", "what you are about to work on")
 	maxTokens := fs.Int("max-tokens", memory.DefaultBundleTokens, "total token cap for the bundle")
-	perEntry := fs.Int("per-entry-tokens", memory.DefaultPerEntryTokens, "token cap per entry")
+	perEntry := fs.Int("per-entry-tokens", 0, "token cap per entry (default 250, more when the total leaves room)")
 	asJSON := fs.Bool("json", false, "print the bundle as JSON")
 	if err := fs.Parse(args); err != nil {
 		return flagExit(err)
 	}
-	if strings.TrimSpace(*task) == "" || *maxTokens < 1 || *perEntry < 1 {
+	if strings.TrimSpace(*task) == "" || *maxTokens < 1 || *perEntry < 0 {
 		fmt.Fprintln(env.Stderr, "Usage: gabitotl memory context --task \"...\" [--max-tokens N] [--per-entry-tokens M] [--json] [--root DIR]")
 		return ExitUsage
 	}

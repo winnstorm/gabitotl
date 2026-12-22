@@ -883,3 +883,17 @@ was deferred is in [ROADMAP.md](ROADMAP.md).
 - **Why not automatic:** GabitoTL writes the configuration of the agents; the person decides when that changes.
 - **Projects:** `.gabitotl/` needs no migration for this version. A project with at least 40 commits and 100 files and no board gets the large-project mode offered once per person; adopting it is a conversation, because deciding what is pending needs judgment.
 - **Limits:** releases are not signed, so the checksum detects a corrupt download, not a compromised release. Versions up to 0.3.1 have no check and must be updated by hand once.
+
+## D67. Every release publishes a benchmark, better or worse
+- **Decision:** `cmd/gabitotl-bench` (development only, never shipped) compares released binaries as black boxes. `tokens` measures without AI what GabitoTL controls: the fixed cost of a chat, resuming after a checkpoint and reading a noisy log. `agent` gives the same task to a real agent with each version; hidden tests decide the result. Method, results and limits are in `bench/`.
+- **Why:** people want to know what they gain from one version to the next, beyond the features. A table that only shows improvements would not be believed.
+- **Scope:** published results compare releases with each other, and say so. `--baseline` adds a case without GabitoTL for development.
+- **Rules:** at least three runs per case, always with the range; a difference smaller than the variation between runs is reported as no change. Estimated and real tokens are never mixed.
+- **First result:** 0.4.1 costs 3.8% more fixed tokens than 0.3.1. On one small task there is no measurable change in cost, tokens or time. Tasks about resuming, large code and long sessions are still missing.
+- **Platform:** `release` measures a new version and saves the raw results; `report` turns them into one history. A version is better or worse only when no run overlaps the other version. Tasks may be a clone of a real repository worked in several sessions. Tasks on private code and their results stay in `bench/private/`, ignored by Git.
+
+## D68. Search returns whole notes, and a large task is measured until it is finished
+- **Decision (memory):** `engram search` prints about 300 characters of each note. When a preview is cut, the Engram provider reads the whole notes from an official `engram export` to a private temporary file, removed at once. If the export fails, the previews stay. A project without notes has no results instead of an error. `memory context` gives its spare budget to the cut entries, most relevant first, and marks the ones that are still cut.
+- **Why:** agents saved the whole request and got back only its beginning, so later chats dropped requirements without knowing it.
+- **Decision (benchmark):** a large task runs over several chats. Failed checks come back as a person's message until the work is finished or `corrections` runs out. The result is the number of corrections and the total cost, not the cost of one chat.
+- **Why:** adding context always costs more in one chat. What GabitoTL is for is that the person does not have to repeat, chase or fix.

@@ -92,9 +92,8 @@ var (
 	metaRe   = regexp.MustCompile(`^\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \| project: (\S+) \| scope: (\S+)\s*$`)
 )
 
-// parseSearch parses `engram search` human output. Search results carry a
-// truncated content preview; the full text needs a direct observation lookup,
-// which the CLI does not offer (see package doc).
+// parseSearch parses `engram search` human output. Long notes come as a cut
+// preview; Provider.complete fetches the rest.
 func parseSearch(out string) []memory.Entry {
 	var res []memory.Entry
 	var cur *memory.Entry

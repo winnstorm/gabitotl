@@ -25,6 +25,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -70,7 +72,7 @@ func (p *Provider) project(q string) string {
 	return p.opt.Project
 }
 
-// Search runs `engram search`.
+// Search runs `engram search` and returns whole notes. A project without notes has no results.
 func (p *Provider) Search(ctx context.Context, q memory.Query) ([]memory.Entry, error) {
 	text := strings.TrimLeft(strings.TrimSpace(q.Text), "-")
 	if text == "" {
@@ -89,11 +91,60 @@ func (p *Provider) Search(ctx context.Context, q memory.Query) ([]memory.Entry, 
 	if q.MatchAny {
 		args = append(args, "--match", "any")
 	}
-	out, _, err := p.opt.Runner.Run(ctx, args...)
+	out, stderr, err := p.opt.Runner.Run(ctx, args...)
 	if err != nil {
+		if strings.Contains(string(stderr), "unknown project") { // nothing was ever saved for it
+			return nil, nil
+		}
 		return nil, err
 	}
-	return parseSearch(string(out)), nil
+	entries := parseSearch(string(out))
+	if cutRe.Match(out) {
+		p.complete(ctx, entries, p.project(q.Project))
+	}
+	return entries, nil
+}
+
+// cutRe finds a preview the CLI cut: its last line ends in "...", right before the date line.
+var cutRe = regexp.MustCompile(`\.\.\.\r?\n\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \| project: `)
+
+// complete replaces the previews with the whole notes. `engram search` prints about
+// 300 characters of each one and only an export carries the rest. When the export
+// fails the previews stay: a cut note is better than none.
+func (p *Provider) complete(ctx context.Context, entries []memory.Entry, project string) {
+	dir, err := os.MkdirTemp("", "gabitotl-notes-") // 0700, notes are private
+	if err != nil {
+		return
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "notes.json")
+	if _, err := p.Export(ctx, path, project); err != nil {
+		return
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	var notes struct {
+		Observations []struct {
+			ID      int64  `json:"id"`
+			Content string `json:"content"`
+		} `json:"observations"`
+	}
+	if json.Unmarshal(b, &notes) != nil {
+		return
+	}
+	whole := make(map[memory.ID]string, len(notes.Observations))
+	for _, o := range notes.Observations {
+		whole[memory.ID(strconv.FormatInt(o.ID, 10))] = o.Content
+	}
+	for i, e := range entries {
+		if c, ok := whole[e.ID]; ok {
+			// Start clean: the trailer fields of the preview may be cut too.
+			entries[i] = memory.Entry{ID: e.ID, Type: e.Type, Title: e.Title, Project: e.Project, Timestamp: e.Timestamp}
+			parseContent(c, &entries[i])
+		}
+	}
 }
 
 var savedRe = regexp.MustCompile(`Memory saved: #(\d+)`)
