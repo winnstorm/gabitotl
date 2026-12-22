@@ -118,6 +118,6 @@ func runPersonaModeHook(env Env, rootFlag, format string) int {
 	}
 	home, _ := os.UserHomeDir()
 	m := gabitotl.LoadPersonaMode(gabitotl.NewLayout(root), gabitotl.ActiveUserID(), home)
-	emitHook(env, format, "SessionStart", persona.HookContextFor(m, gabitotl.ActivePersonaLang(home))+resumeBrief(root))
+	emitHook(env, format, "SessionStart", persona.HookContextFor(m, gabitotl.ActivePersonaLang(home))+resumeBrief(root)+roadmapOffer(root)+updateNotice())
 	return ExitOK
 }

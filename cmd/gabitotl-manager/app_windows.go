@@ -19,6 +19,7 @@ import (
 	"github.com/winnstorm/gabitotl/internal/applog"
 	"github.com/winnstorm/gabitotl/internal/desktop"
 	"github.com/winnstorm/gabitotl/internal/gui"
+	"github.com/winnstorm/gabitotl/internal/selfupdate"
 )
 
 // App is bound to the page: every exported method is callable from JavaScript
@@ -142,6 +143,28 @@ const licenseURL = "https://github.com/winnstorm/gabitotl/blob/main/LICENSE"
 
 // OpenLicense opens the license in the default browser.
 func (a *App) OpenLicense() { wr.BrowserOpenURL(a.ctx, licenseURL) }
+
+// Update returns the newer release, "" when there is none, it is unknown or the
+// person turned the notices off.
+func (a *App) Update() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	st := selfupdate.LoadState(home)
+	if st.Due(time.Now()) {
+		if st, err = selfupdate.Refresh(a.ctx, home, time.Now(), selfupdate.Latest); err != nil {
+			a.log.Infof("update check: %v", err)
+		}
+	}
+	if st.Off || !selfupdate.Newer(appVersion, st.Latest) {
+		return ""
+	}
+	return st.Latest
+}
+
+// OpenUpdate opens the page of the latest release, where the setup is.
+func (a *App) OpenUpdate() { wr.BrowserOpenURL(a.ctx, selfupdate.LatestURL) }
 
 // ChooseFolder opens the native folder picker; "" means the person cancelled.
 func (a *App) ChooseFolder(title, start string) (string, error) {

@@ -89,6 +89,7 @@ func commands() map[string]Command {
 		{"context", "Context budget (add, report, check, checkpoint; hook is for the host)", runContext},
 		{"stats", "Context use, token savings and always-on cost (stats [--json] [--since 7d])", runStats},
 		{"run", "Run a noisy command, print only a digest (run -- <cmd>); full log in .gabitotl/tmp", runRun},
+		{"update", "Look for a new GabitoTL and install it (--yes); --notices on|off", runUpdate},
 		{"version", "Print the version", runVersion},
 	}
 	m := make(map[string]Command, len(list)+1)

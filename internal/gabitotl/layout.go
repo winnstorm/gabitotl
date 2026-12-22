@@ -109,6 +109,11 @@ func (l Layout) LocalSession(user string) (string, error) { return l.localFile(u
 // LocalResume keeps where the person left the work, for the next session.
 func (l Layout) LocalResume(user string) (string, error) { return l.localFile(user, "resume.md") }
 
+// LocalRoadmapOffer marks that the large-project mode was already offered.
+func (l Layout) LocalRoadmapOffer(user string) (string, error) {
+	return l.localFile(user, "roadmap-offer.md")
+}
+
 // LegacyLocalRuntime is the pre-per-person override (local/runtime.md). It is
 // only read, as a fallback; it is never migrated or deleted.
 func (l Layout) LegacyLocalRuntime() string { return l.join("local", "runtime.md") }

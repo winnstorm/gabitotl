@@ -272,7 +272,7 @@ More: [GabitoDesign](docs/GUIDE.md#gabitodesign-optional).
 
 ## 🔎 Code index and 🔄 migration
 
-`gabitotl index status` shows the code index; `gabitotl index install --yes` adds CodeGraph if you declined it. For a project with several stages, `gabitotl roadmap init` turns on the large-project mode: a board the agent works through, and every new session starts where the last one ended. Coming from
+`gabitotl index status` shows the code index; `gabitotl index install --yes` adds CodeGraph if you declined it. `gabitotl update` installs a newer release; Gabito mentions each one once. For a project with several stages, `gabitotl roadmap init` turns on the large-project mode: a board the agent works through, and every new session starts where the last one ended. Coming from
 Gentle-AI? `gabitotl migrate gentle-ai` snapshots, imports, verifies and only then retires the old setup. More:
 [Code index](docs/GUIDE.md#code-index-optional), [Migrating](docs/GUIDE.md#migrating-from-gentle-ai).
 

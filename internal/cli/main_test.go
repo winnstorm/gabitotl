@@ -36,6 +36,8 @@ func TestMain(m *testing.M) {
 	engramInstallerFn = func() *engraminstall.Installer { return &engraminstall.Installer{GOOS: "plan9", GOARCH: "386"} }
 	vcsRunnerFn = func() vcs.Runner { return noTools{} }
 	vcsTTYFn = func() vcs.TTYRunner { return noTools{} }
+	latestReleaseFn = func(context.Context) (string, error) { return "", exec.ErrNotFound }
+	refreshLaterFn = func() {}
 	code := m.Run()
 	os.Exit(code)
 }
