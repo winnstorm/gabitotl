@@ -367,7 +367,7 @@ func execute(env Env, f installFlags, source string) int {
 	fmt.Fprintln(env.Stdout)
 	ui.RenderPlan(env.Stdout, m, plan, paths)
 	if installer.CodeGraphNeeded(ctx, ienv) { // a download is never a surprise
-		fmt.Fprintf(env.Stdout, "%s %s (~60 MB, --no-codegraph)\n", ui.SymOK, m.Format("gui.step.codegraph-install", "version", codegraph.Version))
+		fmt.Fprintf(env.Stdout, "%s %s\n", ui.SymWarn, m.Format("note."+installer.NoteCodeGraphDownload, "detail", codegraph.Version))
 	}
 	if f.dryRun {
 		fmt.Fprintf(env.Stdout, "\n%s\n", m.Format(ui.KeyPlanDryDone))
