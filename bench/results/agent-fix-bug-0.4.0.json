@@ -1,0 +1,82 @@
+{
+  "task": "fix-bug",
+  "model": "sonnet",
+  "claude_version": "2.1.354 (Claude Code)",
+  "date": "2026-12-21",
+  "plan_5h_used_first": 0.15,
+  "plan_5h_used_last": 0.19,
+  "runs": [
+    {
+      "case": "0.3.1",
+      "round": 1,
+      "solved": true,
+      "input_tokens": 14,
+      "cache_write_tokens": 15764,
+      "cache_read_tokens": 109043,
+      "output_tokens": 3506,
+      "cost_usd": 0.10904830000000001,
+      "turns": 17,
+      "seconds": 26.636508045
+    },
+    {
+      "case": "0.4.0",
+      "round": 1,
+      "solved": true,
+      "input_tokens": 14,
+      "cache_write_tokens": 16525,
+      "cache_read_tokens": 113610,
+      "output_tokens": 2764,
+      "cost_usd": 0.105129,
+      "turns": 16,
+      "seconds": 21.63567822
+    },
+    {
+      "case": "0.3.1",
+      "round": 2,
+      "solved": true,
+      "input_tokens": 14,
+      "cache_write_tokens": 15038,
+      "cache_read_tokens": 111312,
+      "output_tokens": 2699,
+      "cost_usd": 0.09830119999999999,
+      "turns": 15,
+      "seconds": 23.570370326
+    },
+    {
+      "case": "0.4.0",
+      "round": 2,
+      "solved": true,
+      "input_tokens": 16,
+      "cache_write_tokens": 16972,
+      "cache_read_tokens": 138325,
+      "output_tokens": 3784,
+      "cost_usd": 0.11959249999999999,
+      "turns": 13,
+      "seconds": 28.99718443
+    },
+    {
+      "case": "0.3.1",
+      "round": 3,
+      "solved": true,
+      "input_tokens": 14,
+      "cache_write_tokens": 15334,
+      "cache_read_tokens": 111075,
+      "output_tokens": 3159,
+      "cost_usd": 0.1040615,
+      "turns": 16,
+      "seconds": 25.560825947
+    },
+    {
+      "case": "0.4.0",
+      "round": 3,
+      "solved": true,
+      "input_tokens": 14,
+      "cache_write_tokens": 15407,
+      "cache_read_tokens": 112799,
+      "output_tokens": 3132,
+      "cost_usd": 0.10425590000000001,
+      "turns": 12,
+      "seconds": 24.877922382
+    }
+  ]
+}

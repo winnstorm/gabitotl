@@ -1,0 +1,88 @@
+{
+  "task": "fix-bug",
+  "model": "sonnet",
+  "claude_version": "2.1.355 (Claude Code)",
+  "date": "2026-12-22",
+  "plan_5h_used_first": 0.58,
+  "plan_5h_used_last": 0.6,
+  "runs": [
+    {
+      "case": "0.3.1",
+      "round": 1,
+      "solved": true,
+      "input_tokens": 14,
+      "cache_write_tokens": 15370,
+      "cache_read_tokens": 112211,
+      "output_tokens": 2809,
+      "cost_usd": 0.1008191,
+      "turns": 15,
+      "seconds": 24.579029481,
+      "corrections": 0
+    },
+    {
+      "case": "0.4.1",
+      "round": 1,
+      "solved": true,
+      "input_tokens": 12,
+      "cache_write_tokens": 14896,
+      "cache_read_tokens": 91600,
+      "output_tokens": 2832,
+      "cost_usd": 0.097088,
+      "turns": 13,
+      "seconds": 24.31003217,
+      "corrections": 0
+    },
+    {
+      "case": "0.3.1",
+      "round": 2,
+      "solved": true,
+      "input_tokens": 14,
+      "cache_write_tokens": 14991,
+      "cache_read_tokens": 111408,
+      "output_tokens": 2839,
+      "cost_usd": 0.0995228,
+      "turns": 15,
+      "seconds": 22.876824895,
+      "corrections": 0
+    },
+    {
+      "case": "0.4.1",
+      "round": 2,
+      "solved": true,
+      "input_tokens": 16,
+      "cache_write_tokens": 18808,
+      "cache_read_tokens": 136801,
+      "output_tokens": 3592,
+      "cost_usd": 0.12486410000000002,
+      "turns": 15,
+      "seconds": 26.788905341,
+      "corrections": 0
+    },
+    {
+      "case": "0.3.1",
+      "round": 3,
+      "solved": true,
+      "input_tokens": 20,
+      "cache_write_tokens": 16426,
+      "cache_read_tokens": 175868,
+      "output_tokens": 3791,
+      "cost_usd": 0.12124080000000001,
+      "turns": 15,
+      "seconds": 29.275393974,
+      "corrections": 0
+    },
+    {
+      "case": "0.4.1",
+      "round": 3,
+      "solved": true,
+      "input_tokens": 16,
+      "cache_write_tokens": 15959,
+      "cache_read_tokens": 134671,
+      "output_tokens": 3758,
+      "cost_usd": 0.1149151,
+      "turns": 13,
+      "seconds": 30.965530466,
+      "corrections": 0
+    }
+  ]
+}
