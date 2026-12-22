@@ -101,7 +101,7 @@ var realAsset = Assets["windows/amd64"]
 func TestPinnedHashesLookRight(t *testing.T) {
 	hexRe := regexp.MustCompile(`^[0-9a-f]{64}$`)
 	for k, a := range Assets {
-		if !hexRe.MatchString(a.SHA256) || !strings.HasSuffix(a.Name, ".zip") || !strings.HasPrefix(k, "windows/") {
+		if !hexRe.MatchString(a.SHA256) || strings.HasSuffix(a.Name, ".zip") != strings.HasPrefix(k, "windows/") {
 			t.Errorf("bad pinned asset %s: %+v", k, a)
 		}
 	}
@@ -270,9 +270,9 @@ func TestUpgradeFailureRestoresPrevious(t *testing.T) {
 }
 
 func TestUnsupportedOS(t *testing.T) {
-	in := &Installer{GOOS: "linux", GOARCH: "amd64", Root: t.TempDir()}
+	in := &Installer{GOOS: "plan9", GOARCH: "amd64", Root: t.TempDir()}
 	if in.Supported() || in.Plan(context.Background()).Action != ActionUnsupported {
-		t.Fatal("linux must be unsupported")
+		t.Fatal("plan9 must be unsupported")
 	}
 	if _, err := in.Install(context.Background(), nil); !errors.Is(err, ErrUnsupported) {
 		t.Fatalf("err = %v", err)

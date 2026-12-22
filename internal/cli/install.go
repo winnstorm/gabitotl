@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/winnstorm/gabitotl/internal/codegraph"
 	"github.com/winnstorm/gabitotl/internal/engraminstall"
 	"github.com/winnstorm/gabitotl/internal/gabitotl"
 	"github.com/winnstorm/gabitotl/internal/installer"
@@ -28,6 +29,7 @@ import (
 // Composition-root hooks, replaced by tests so no real home, PATH or command runs.
 var (
 	engramInstallerFn = engraminstall.Default
+	codegraphSetupFn  = codegraph.Default
 	installerRunnerFn = func() installer.Runner { return installer.ExecRunner{} }
 	installerEnvFn    = func(root string) (installer.Env, error) {
 		renv, err := runtimeEnvFn(root)
@@ -39,7 +41,7 @@ var (
 			Home: renv.Home, ProjectRoot: root, GOOS: renv.GOOS, GOARCH: goruntime.GOARCH,
 			Getenv: renv.Getenv, Environ: os.Environ, LookPath: renv.LookPath, Runner: installerRunnerFn(), Now: renv.Now,
 			Runtimes: registryFn(), Migrators: migratorRegistry(), Version: version.Version, Team: teamEnv(),
-			EngramSetup:  engramInstallerFn(),
+			EngramSetup: engramInstallerFn(), CodeGraphSetup: codegraphSetupFn(),
 			GuardHooks:   autoHooks,
 			OpenMemory:   func(cfg gabitotl.MemoryConfig) (memory.Provider, error) { return newProvider(cfg) },
 			RenderReport: ui.ReportRenderer(m),
@@ -102,7 +104,7 @@ type installFlags struct {
 	tui                                     bool // the caller allows the full-screen interface
 	migratePersona, removeGentle, preserveE bool
 	retireGentleKiro                        bool
-	noGuardHooks                            bool
+	noGuardHooks, noCodeGraph               bool
 	personaLang                             string
 	skills                                  listFlag // optional skills to turn on (kept for later runs)
 	delivery                                deliveryFlags
@@ -136,6 +138,7 @@ func (f *installFlags) bind(fs *flag.FlagSet, migrate bool) {
 	fs.BoolVar(&f.importEngram, "import-engram", false, "host: import the Engram memory into the team memory (safety export first; Engram stays intact)")
 	fs.StringVar(&f.personaLang, "persona-lang", "", "language of Gabito's chat voice: es (Argentine Spanish, default) or en (English); kept for later runs")
 	fs.Var(&f.skills, "skill", "optional skill to install, for example gabito-design (repeatable; added to the ones already on)")
+	fs.BoolVar(&f.noCodeGraph, "no-codegraph", false, "do not install the CodeGraph code index (about 60 MB) when it is missing")
 	fs.BoolVar(&f.noGuardHooks, "no-guard-hooks", false, "do not install the Git hooks of the authorship guard (remembered in workflow.md)")
 	f.delivery.bind(fs)
 	fs.BoolVar(&f.removeGentle, "remove-gentle-ai", false, "retire Gentle-AI with its own uninstall, only after every verification passes")
@@ -258,6 +261,9 @@ func execute(env Env, f installFlags, source string) int {
 		fmt.Fprintf(env.Stderr, "gabitotl: %v\n", err)
 		return ExitError
 	}
+	if f.noCodeGraph {
+		ienv.CodeGraphSetup = nil
+	}
 	m = installMessages(ienv.Home, f.personaLang)
 	delivery, err := f.delivery.answers()
 	if err != nil {
@@ -360,6 +366,9 @@ func execute(env Env, f installFlags, source string) int {
 	ui.RenderNotes(env.Stdout, m, plan.Notes, inv.Memory.Warnings)
 	fmt.Fprintln(env.Stdout)
 	ui.RenderPlan(env.Stdout, m, plan, paths)
+	if installer.CodeGraphNeeded(ctx, ienv) { // a download is never a surprise
+		fmt.Fprintf(env.Stdout, "%s %s (~60 MB, --no-codegraph)\n", ui.SymOK, m.Format("gui.step.codegraph-install", "version", codegraph.Version))
+	}
 	if f.dryRun {
 		fmt.Fprintf(env.Stdout, "\n%s\n", m.Format(ui.KeyPlanDryDone))
 		return ExitOK
@@ -374,6 +383,7 @@ func execute(env Env, f installFlags, source string) int {
 	}
 	fmt.Fprintln(env.Stdout)
 	inv, plan = ensureEngramCLI(ctx, env, m, ienv, inv, plan)
+	plan = ensureCodeGraphCLI(ctx, env, m, ienv, inv, plan)
 	res, err := installer.Run(ctx, ienv, inv, plan, func(e installer.Event) { ui.RenderEvent(env.Stdout, m, e) }, hooks)
 	ui.RenderOutcome(env.Stdout, env.Stderr, m, res, inv, paths, err)
 	if err != nil {

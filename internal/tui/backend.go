@@ -40,5 +40,8 @@ func (b envBackend) Run(ctx context.Context, inv installer.Inventory, pl install
 	if inv2, pl2, _, err := installer.EnsureEngram(ctx, b.env, inv, pl, nil); err == nil {
 		inv, pl = inv2, pl2
 	}
+	if pl2, _, err := installer.EnsureCodeGraph(ctx, b.env, inv, pl, nil); err == nil {
+		pl = pl2
+	}
 	return installer.Run(ctx, b.env, inv, pl, obs, h)
 }

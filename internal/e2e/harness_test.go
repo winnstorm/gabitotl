@@ -121,6 +121,7 @@ func newMachineIn(t *testing.T, base string) *machine {
 		}
 	}
 	m.script("engram", fakeEngram)
+	m.script("codegraph", "#!/bin/sh\necho 99.0.0\n") // present, so no test downloads it
 	m.script("gentle-ai", fakeGentleAI)
 	m.script("gh", fakeGH)
 	for _, a := range []string{"claude", "opencode", "kiro-cli"} {

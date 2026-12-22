@@ -76,7 +76,7 @@ func CodeGraph() Backend {
 	return tool{
 		name:     "codegraph",
 		indexDir: ".codegraph",
-		install:  "install CodeGraph (https://github.com/colbymchenry/codegraph), then run `gabitotl index setup`",
+		install:  "run `gabitotl index install --yes`, then `gabitotl index setup --yes`",
 		hint:     "CodeGraph: `codegraph_explore` (one call) or CLI `codegraph explore|query|callers|impact`.",
 		setup: func(root string) []string {
 			return []string{"codegraph", "init", "--yes", root}

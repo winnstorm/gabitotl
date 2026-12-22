@@ -95,8 +95,10 @@ first and nothing runs until you accept it.
 **CodeGraph (required).** The setup installs CodeGraph 1.6.2 for your user (`%LOCALAPPDATA%\codegraph\current`,
 added to your user PATH; no Node or npm needed) after checking the download against a pinned SHA-256, and
 registers its MCP server (`cmd /c codegraph serve --mcp`) in each agent GabitoTL manages. If the check fails nothing
-is installed and no agent is configured. The Manager can repair or upgrade it. On Linux and macOS install it with
-`npm install -g @colbymchenry/codegraph`.
+is installed and no agent is configured. The Manager can repair or upgrade it. On Linux and macOS
+`gabitotl install` does the same under `~/.codegraph` with a link in `~/.local/bin` (`--no-codegraph` declines it,
+`gabitotl index install --yes` adds it later); there a failed download is only a warning. CodeGraph's anonymous usage
+statistics are turned off at install (`codegraph telemetry on` brings them back).
 
 **Uninstall.** Use Settings > Apps > GabitoTL Manager > Uninstall, or the Manager's uninstall screen. It removes
 the shortcuts, the PATH entry, the registration and the installed files; your projects and backups are kept
@@ -152,7 +154,7 @@ If memory contradicts the code, the code wins and the memory gets fixed.
 | `cleanup` | Offer to delete expired snapshots and legacy copies (30 days). |
 | `init` | Create `.gabitotl/`; `--yes`, `--user-name`, `--mode solo\|team`, `--provider engram\|memory-mcp`, `--vcs`. On a terminal it asks "work alone or with other people?" for a new project, and offers to change an Engram project to team memory when re-run. |
 | `scan [--json] [--refresh]` | Project map (structure, stack, commands, recent history) from `git ls-files`, capped near 800 tokens. Reused while HEAD and the untracked files are unchanged; `--refresh` rebuilds. |
-| `index status [--json] \| setup [--tool T] [--yes]` | Optional code index (CodeGraph first, code-review-graph second): what is installed and indexed, and the exact command to index this project. `setup` prints the command; `--yes` runs it. It never installs the tool. |
+| `index status [--json] \| setup [--tool T] [--yes] \| install [--yes]` | Code index (CodeGraph first, code-review-graph second): what is installed and indexed, and the exact command to index this project. `setup` prints the command; `--yes` runs it. `install` adds the pinned CodeGraph for your user. |
 | `memory doctor \| search \| context` | Memory provider health (team mode: server, token, schema, project, managed container), relevance search (`--json`; `--limit` 1-20) and `context --task "..." [--max-tokens 1500] [--per-entry-tokens 250] [--json]`, a capped bundle of the most relevant entries for a task. |
 | `memory compact [--older-than 30d] [--apply] [--yes] [--json]` | Keeps team memory lean: folds progress entries older than the cutoff into one "Progress digest YYYY-MM" per month and drops exact duplicates. Dry run by default; `--apply` confirms, writes a JSON backup to `.gabitotl/.bak/` (git-ignored), then soft-deletes the originals. Decisions, bugfixes, conventions and other knowledge are never touched. Needs the team server (`memory-mcp`); Engram cannot delete, so it is refused. |
 | `memory server install \| start \| stop \| status \| logs \| backup \| remove` | The managed, isolated PostgreSQL of team memory. |

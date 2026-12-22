@@ -21,7 +21,7 @@ var subcommandGroups = map[string][]string{
 	"session":  {"start", "touch", "end"},
 	"worktree": {"add", "list", "remove"},
 	"backup":   {"create", "list", "restore", "prune"},
-	"index":    {"status", "setup"},
+	"index":    {"status", "setup", "install"},
 	"skills":   {"list", "enable", "disable"},
 	"memory":   {"doctor", "search", "context", "compact", "use", "server", "serve", "token", "mcp", "migrate"},
 }

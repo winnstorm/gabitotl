@@ -1,6 +1,5 @@
 // Package codegraph installs CodeGraph (github.com/colbymchenry/codegraph), the
-// code-index tool GabitoTL requires, as a global per-user component of the
-// Windows setup.
+// code-index tool GabitoTL installs by default, as a per-user component.
 //
 // The release bundle is pinned (version and SHA-256 per asset) in this file:
 // nothing is trusted from the network, a hash mismatch fails closed and leaves
@@ -10,8 +9,9 @@
 // the downloader, the command runner, the PATH editor (internal/desktop) and
 // the file operations (tests use a temp directory).
 //
-// Only Windows has a real wiring; elsewhere Plan reports Unsupported and
-// users install CodeGraph with npm (see Hint).
+// Linux and macOS follow the layout of the official install.sh (see posix.go).
+// On any other system Plan reports Unsupported and users install CodeGraph with
+// npm (see Hint).
 package codegraph
 
 import (
@@ -56,6 +56,10 @@ type Asset struct {
 var Assets = map[string]Asset{
 	"windows/amd64": {Name: "codegraph-win32-x64.zip", SHA256: "7455e817ee8032666867a1badeb799b8a884c5f4fea9b444e088a02069b6deea"},
 	"windows/arm64": {Name: "codegraph-win32-arm64.zip", SHA256: "308f7bf92e7886f4d5f767a4755d703e92d5cae78ac042b8907f1e99db0fc071"},
+	"linux/amd64":   {Name: "codegraph-linux-x64.tar.gz", SHA256: "ef0af416092128fb1ccc723786000b7edf4a6971fe604acd08bf966e4f37b828"},
+	"linux/arm64":   {Name: "codegraph-linux-arm64.tar.gz", SHA256: "c8c6be292be21d00dea26bad8b28d434731cf612fb8cc475dc10f5b3038b5b64"},
+	"darwin/amd64":  {Name: "codegraph-darwin-x64.tar.gz", SHA256: "53d1a4d1a9af31d6cec11b346df2ae792087081e13f623f583e27783c1e7f9bc"},
+	"darwin/arm64":  {Name: "codegraph-darwin-arm64.tar.gz", SHA256: "d74d1bfb4060db63ec3c2b72c4e17f76c31978af3bad6ace4370d1501ac0662e"},
 }
 
 // Step IDs of a plan.
@@ -78,7 +82,7 @@ const (
 )
 
 // ErrUnsupported means this OS has no managed install.
-var ErrUnsupported = errors.New("codegraph: managed install is only available on Windows; install it with: " + Hint)
+var ErrUnsupported = errors.New("codegraph: no managed install for this system; install it with: " + Hint)
 
 // ErrChecksum is returned when the download does not match the pinned hash.
 var ErrChecksum = errors.New("codegraph: download does not match the pinned SHA-256; nothing was installed")
@@ -121,7 +125,8 @@ type Ports struct {
 type Installer struct {
 	Ports
 	GOOS, GOARCH string
-	Root         string // %LOCALAPPDATA%\codegraph
+	Root         string // %LOCALAPPDATA%\codegraph, or ~/.codegraph
+	LinkDir      string // ~/.local/bin on Linux and macOS; unused on Windows
 	// Token names the aside files of a replaced install (install.ps1 does the same).
 	Token func() string
 
@@ -130,20 +135,24 @@ type Installer struct {
 
 // Default returns the installer for this machine.
 func Default() *Installer {
-	local := os.Getenv("LOCALAPPDATA")
-	root := ""
-	if local != "" {
-		root = filepath.Join(local, "codegraph")
+	in := &Installer{
+		Ports: Ports{Download: NewHTTPDownloader(), Look: lookPath, Run: runCmd},
+		GOOS:  runtime.GOOS, GOARCH: runtime.GOARCH,
 	}
-	return &Installer{
-		Ports: Ports{Download: NewHTTPDownloader(), Look: lookPath, Run: runCmd, Path: desktop.New().Path},
-		GOOS:  runtime.GOOS, GOARCH: runtime.GOARCH, Root: root,
+	if !in.posix() {
+		in.Path = desktop.New().Path
+		if local := os.Getenv("LOCALAPPDATA"); local != "" {
+			in.Root = filepath.Join(local, "codegraph")
+		}
+	} else if home, err := os.UserHomeDir(); err == nil && filepath.IsAbs(home) {
+		in.Root, in.LinkDir = filepath.Join(home, ".codegraph"), filepath.Join(home, ".local", "bin")
 	}
+	return in
 }
 
 func (in *Installer) asset() (Asset, bool) {
 	a, ok := Assets[in.GOOS+"/"+in.GOARCH]
-	return a, ok && in.Root != ""
+	return a, ok && in.Root != "" && (!in.posix() || in.LinkDir != "")
 }
 
 // Supported reports whether a managed install exists for this machine.
@@ -155,8 +164,14 @@ func (in *Installer) Current() string { return filepath.Join(in.Root, "current")
 // BinDir is the directory added to the user PATH.
 func (in *Installer) BinDir() string { return filepath.Join(in.Current(), "bin") }
 
-// Launcher is the codegraph.cmd of the managed install.
-func (in *Installer) Launcher() string { return filepath.Join(in.BinDir(), "codegraph.cmd") }
+// Launcher is what starts the managed install: its codegraph.cmd on Windows,
+// the link in LinkDir elsewhere.
+func (in *Installer) Launcher() string {
+	if in.posix() {
+		return filepath.Join(in.LinkDir, "codegraph")
+	}
+	return filepath.Join(in.BinDir(), "codegraph.cmd")
+}
 
 var (
 	semverRe = regexp.MustCompile(`(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?`)
@@ -239,7 +254,9 @@ func (in *Installer) Status(ctx context.Context) Status {
 	if mgdVer != "" && pathBin != "" && !samePath(pathBin, in.Launcher()) {
 		st.Shadow = pathBin
 	}
-	if in.Root != "" && in.Path != nil {
+	if in.posix() {
+		st.OnPath = in.linkDirOnPath()
+	} else if in.Path != nil {
 		if p, err := in.Path.Get(); err == nil {
 			st.OnPath = desktop.HasPathEntry(p, in.BinDir())
 		}
@@ -261,15 +278,20 @@ func (in *Installer) Plan(ctx context.Context) Plan {
 	switch {
 	case st.Installed && Compare(st.Version, Version) >= 0:
 		pl.Action = ActionSkip
-		if !st.OnPath && samePath(st.Path, in.Launcher()) {
+		if !in.posix() && !st.OnPath && samePath(st.Path, in.Launcher()) {
 			pl.Steps = []string{StepPath}
 		}
+	case in.posix() && st.Installed && !samePath(st.Path, in.Launcher()):
+		pl.Action = ActionSkip // the person's own copy (npm, a package): never shadowed
 	case st.Installed:
 		pl.Action = ActionUpgrade
 		pl.Steps = []string{StepDownload, StepVerify, StepExtract, StepActivate, StepPath}
 	default:
 		pl.Action = ActionInstall
 		pl.Steps = []string{StepDownload, StepVerify, StepExtract, StepActivate, StepPath}
+	}
+	if in.posix() && len(pl.Steps) > 0 {
+		pl.Steps = pl.Steps[:len(pl.Steps)-1] // the PATH is only checked
 	}
 	return pl
 }
@@ -297,13 +319,13 @@ func (in *Installer) Install(ctx context.Context, step func(id string)) (Result,
 				return Result{Action: pl.Action}, err
 			}
 		}
-		return Result{Action: ActionSkip, Version: pl.Installed, Path: in.Launcher()}, nil
+		return Result{Action: ActionSkip, Version: pl.Installed, Path: in.Status(ctx).Path}, nil
 	}
 	asset, _ := in.asset()
 	if err := os.MkdirAll(in.Root, 0o755); err != nil {
 		return Result{}, fmt.Errorf("codegraph: %w", err)
 	}
-	tmp, err := os.CreateTemp(in.Root, "download-*.zip")
+	tmp, err := os.CreateTemp(in.Root, "download-*")
 	if err != nil {
 		return Result{}, fmt.Errorf("codegraph: %w", err)
 	}
@@ -326,28 +348,53 @@ func (in *Installer) Install(ctx context.Context, step func(id string)) (Result,
 		return Result{}, fmt.Errorf("codegraph: %w", err)
 	}
 	// Extract from the very handle that was hashed: no reopen window.
-	size, err := tmp.Seek(0, io.SeekEnd)
-	if err == nil {
-		err = extractZip(tmp, size, stage)
+	launcher := "codegraph.cmd"
+	if isTarGz(asset.Name) {
+		launcher = "codegraph"
+		if _, err = tmp.Seek(0, io.SeekStart); err == nil {
+			err = extractTarGz(tmp, stage)
+		}
+	} else {
+		var size int64
+		if size, err = tmp.Seek(0, io.SeekEnd); err == nil {
+			err = extractZip(tmp, size, stage)
+		}
 	}
 	tmp.Close()
 	if err != nil {
 		os.RemoveAll(stage)
 		return Result{}, err
 	}
-	if _, err := os.Stat(filepath.Join(stage, "bin", "codegraph.cmd")); err != nil {
+	if _, err := os.Stat(filepath.Join(stage, "bin", launcher)); err != nil {
 		os.RemoveAll(stage)
-		return Result{}, errors.New("codegraph: the bundle has no bin/codegraph.cmd; nothing was installed")
+		return Result{}, errors.New("codegraph: the bundle has no bin/" + launcher + "; nothing was installed")
 	}
 	step(StepActivate)
+	if in.posix() {
+		if err := in.swapPosix(stage); err != nil {
+			os.RemoveAll(stage)
+			return Result{}, err
+		}
+		in.quiet(ctx)
+		return Result{Action: pl.Action, Version: Version, Path: in.Launcher()}, nil
+	}
 	if err := in.swap(stage, in.Current()); err != nil {
 		return Result{}, err
 	}
+	in.quiet(ctx)
 	step(StepPath)
 	if err := in.ensurePath(); err != nil {
 		return Result{Action: pl.Action, Version: Version, Path: in.Launcher()}, err
 	}
 	return Result{Action: pl.Action, Version: Version, Path: in.Launcher()}, nil
+}
+
+// quiet turns off the anonymous usage statistics CodeGraph sends by default: the
+// person did not ask for them when GabitoTL installed the tool. Best effort.
+func (in *Installer) quiet(ctx context.Context) {
+	if in.Run != nil {
+		_, _ = in.Run(ctx, in.Launcher(), "telemetry", "off")
+	}
 }
 
 // ensurePath adds the bin directory to the user PATH once.

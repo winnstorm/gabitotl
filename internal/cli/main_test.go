@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"github.com/winnstorm/gabitotl/internal/codegraph"
 	"github.com/winnstorm/gabitotl/internal/engraminstall"
 	"os"
 	"os/exec"
@@ -31,6 +32,7 @@ func TestMain(m *testing.M) {
 		defer os.RemoveAll(home)
 	}
 	// No test downloads Engram: this installer has no pinned release.
+	codegraphSetupFn = func() *codegraph.Installer { return &codegraph.Installer{GOOS: "plan9", GOARCH: "386"} }
 	engramInstallerFn = func() *engraminstall.Installer { return &engraminstall.Installer{GOOS: "plan9", GOARCH: "386"} }
 	vcsRunnerFn = func() vcs.Runner { return noTools{} }
 	vcsTTYFn = func() vcs.TTYRunner { return noTools{} }
