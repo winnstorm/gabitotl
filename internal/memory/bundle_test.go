@@ -51,3 +51,18 @@ func TestPackBundleTotalCapAndOmitted(t *testing.T) {
 		t.Fatalf("summary: %s", b.Render())
 	}
 }
+
+func TestPackBundleSharesTheSpareBudget(t *testing.T) {
+	long := strings.Repeat("Stage two is still pending. ", 60) + "The last rule matters."
+	es := []Entry{{ID: "1", Type: TypePending, Title: "Privacy", Content: long}, {ID: "2", Type: TypeDecision, Title: "Other", Content: strings.Repeat("More words here. ", 400)}}
+	b := PackBundle(es, 0, 0)
+	if b.Items[0].Cut || b.Items[0].Body != long {
+		t.Fatalf("the first entry fits and must be whole: %+v", b.Items[0])
+	}
+	if !b.Items[1].Cut || !strings.Contains(b.Render(), strings.TrimSpace(cutMark)) || b.Tokens > DefaultBundleTokens {
+		t.Fatalf("the second entry must be cut, say so and respect the total: %d tokens", b.Tokens)
+	}
+	if capped := PackBundle(es, 0, 100); !capped.Items[0].Cut || capped.Items[0].Tokens > 100 {
+		t.Fatalf("an explicit cap must hold: %+v", capped.Items[0])
+	}
+}

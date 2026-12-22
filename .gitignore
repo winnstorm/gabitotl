@@ -47,3 +47,6 @@ id_ed25519*
 internal/e2e/zz-scratch-*/
 engram-export*.json
 *.engram-export
+
+# Benchmark tasks on private repositories
+bench/private/

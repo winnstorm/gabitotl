@@ -1,0 +1,1 @@
+A customer reports that coupons charge the wrong amount: with a 10% coupon, 3 notebooks at 3.33 cost 9.00, and they should cost 8.99. The rule is that the discount is calculated on the whole cart, rounded to the nearest cent (half a cent rounds up). Find the cause, fix it and leave a test that would have caught it. Do not commit.
